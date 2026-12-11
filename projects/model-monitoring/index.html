@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2ec">
+  <meta name="description" content="A Flask model monitoring demo that connects MLflow, SQLite, SHAP, UMAP, Arize, Celery, Redis, and an on-demand AI explanation.">
+  <title>Model Monitoring Demo | Alexander Sheldon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">
+      <span class="wordmark-mark">AS</span>
+      <span>Alexander Sheldon</span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../../index.html#work">Projects</a>
+      <a href="../../index.html#experience">Experience</a>
+      <a class="nav-index" href="#sources">Project files</a>
+    </nav>
+  </header>
+
+  <main id="main" class="report-main">
+    <p class="report-breadcrumb"><a href="../../index.html">Portfolio</a> / Project 04</p>
+    <header class="report-header">
+      <p class="report-kicker">MACHINE LEARNING OPERATIONS &middot; FLASK &middot; MLFLOW</p>
+      <h1 class="report-title">A model prediction I can inspect later</h1>
+      <p class="report-deck">I built a local application around a California housing regression model so a prediction does more than return a number. The app saves its inputs and result, shows why the model responded as it did, compares the case with saved predictions, and can send inference events to Arize.</p>
+    </header>
+
+    <section class="report-section" aria-labelledby="problem-title">
+      <h2 id="problem-title">Why save a prediction?</h2>
+      <p>A prediction is hard to evaluate if its input features disappear after the API response. This demo records the eight housing features, model name and version, prediction, time, and an observed value when one becomes available. It gives the interface something concrete to explain and gives monitoring a link between an inference and its eventual ground truth.</p>
+      <p>The active model is a scikit-learn decision tree for California housing prices. Its output uses $100,000 units, so a value of 2.5 means roughly $250,000. I use this public dataset to demonstrate the workflow rather than to claim a deployable property valuation service.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="flow-title">
+      <h2 id="flow-title">The path through the app</h2>
+      <p>At startup, Flask loads the registered model, SHAP explainer, and fitted UMAP artifact from MLflow. For a normal UI request, Flask validates the inputs, predicts, computes the available explanations and embedding, and commits the record to SQLite. If Arize is enabled, the app also attempts to send the inference event. An observed value can be added later and sent as a separate label event.</p>
+      <figure class="report-figure report-figure-wide">
+        <img src="../../assets/mlops-system.svg" alt="System diagram connecting the Flask request, MLflow model, SQLite record, optional Arize logging, SHAP and UMAP views, optional Redis and Celery jobs, and on-demand Gemini explanations.">
+        <figcaption>The local inference workflow. Redis and Celery are used only for requests explicitly queued as background jobs; the current browser flow normally waits for Flask.</figcaption>
+      </figure>
+      <p>The app exposes optional asynchronous routes: a <code>wait=false</code> prediction, SHAP, or UMAP job is placed on Redis and executed by a Celery worker. Redis also keeps temporary task results. SQLite remains the durable store for predictions. The worker starts its own Flask app and loads its own model artifacts.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="interface-title">
+      <h2 id="interface-title">Making the result inspectable</h2>
+      <ol class="observation-list">
+        <li><strong>SHAP waterfall.</strong> The interface renders a waterfall plot for one prediction, showing how features move the model output away from its baseline.</li>
+        <li><strong>UMAP comparison.</strong> A chart places the current case among saved prediction embeddings. A button adds temporary synthetic points for a visual comparison without writing those points to the database.</li>
+        <li><strong>Observed value.</strong> A later ground-truth value can be stored against the original prediction and, when configured, reported to Arize.</li>
+        <li><strong>AI explanation.</strong> An on-demand Gemini request produces a plain-language summary using the prediction and a small set of saved comparisons. The browser also shows the HTTP requests it makes to Flask.</li>
+      </ol>
+      <p>The saved-case ranking currently uses cosine similarity on two-dimensional UMAP coordinates. I treat that as a demo comparison, since chart coordinates are not a strong basis for measuring similarity between original housing records.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="monitoring-title">
+      <h2 id="monitoring-title">Monitoring and operational boundaries</h2>
+      <p>Arize logging is optional and configured by environment variables. The app sends prediction metadata, input features, and any available observed value to the hosted service. If the send fails, Flask records an error locally and still returns the prediction. This keeps the API usable, but failed events have no durable retry queue.</p>
+      <p>This repository does not create Arize drift or performance alert rules. Those would need separate configuration and verification in Arize. The same distinction applies to the optional Gemini explanation: it runs synchronously when requested and can be delayed by provider timeouts.</p>
+      <p>SQLite and the single-process startup path suit a local demonstration. The repo has no authentication or database migration system, and its dependency declarations need alignment before a clean deployment. These are the next engineering steps I would take before serving real users.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="validation-title">
+      <h2 id="validation-title">What I checked</h2>
+      <p>The repository includes tests for input validation, controllers, the Arize gateway, task configuration and status, saved-case selection, and the LLM endpoint. In my local full-suite run, 74 tests passed and one failed because the local Gemini setting caused a test that expected an unconfigured provider to make a live call. The targeted test passed with the provider setting overridden. Live end-to-end Arize delivery and alert behavior are separate validation steps.</p>
+    </section>
+
+    <section class="report-section" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Source code</h2>
+      <ul class="report-source-list">
+        <li><a href="https://github.com/AlexanderSheldon/data5580_hw">ML operations demo repository</a> &middot; Flask app, model training, utility scripts, and tests</li>
+        <li><a href="https://github.com/AlexanderSheldon/data5580_hw/tree/main/data5580_hw">Application package</a> &middot; routes, controllers, services, and gateways</li>
+        <li><a href="https://github.com/AlexanderSheldon/data5580_hw/tree/main/tests">Test suite</a></li>
+      </ul>
+    </section>
+    <a class="back-to-work" href="../../index.html#work">&larr; Back to selected projects</a>
+  </main>
+
+  <footer class="site-footer">
+    <span>Alexander Sheldon</span>
+    <a href="#main">Back to top &uarr;</a>
+  </footer>
+</body>
+</html>

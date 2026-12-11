@@ -1,6 +1,6 @@
 # Alexander Sheldon Portfolio
 
-A static GitHub Pages portfolio featuring selected data analytics work, including OpenEarthMap semantic segmentation, coyote home-range analysis, and an Eco Essentials dbt warehouse.
+A static GitHub Pages portfolio featuring selected data analytics work, including OpenEarthMap semantic segmentation, coyote home-range analysis, an Eco Essentials dbt warehouse, and a Flask model monitoring demo.
 
 ## Preview locally
 
@@ -11,6 +11,8 @@ Open `index.html` in a browser. The site has no build step or JavaScript depende
 The OpenEarthMap case study is at `projects/openearthmap-segmentation/`. Its `source/` folder contains copies of the training and comparison notebooks with saved outputs removed, plus the course report. Selected report figures, notebook comparisons, and cited U-Net/DeepLabV3+ architecture diagrams are in `assets/`. The coyote KDE/MCP case study is at `projects/coyote-home-range/`; its four provided project figures are in `assets/`, and the page links to the published source project. The original OpenEarthMap notebooks remain in the separate project folder; no coyote collar data or analysis code is included.
 
 The Eco Essentials data warehouse case study is at `projects/ecoessentials-warehouse/`. Its bus matrix, star schema, and Tableau dashboard images are stored in `assets/`; the source dbt project is linked from the case study.
+
+The model monitoring case study is at `projects/model-monitoring/`. Its workflow illustration is in `assets/mlops-system.svg`; the Flask application and tests are linked from the case study.
 
 ## Publish with GitHub Pages
 
