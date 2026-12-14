@@ -4,7 +4,7 @@ A static GitHub Pages portfolio featuring selected data analytics work, includin
 
 ## Preview locally
 
-Open `index.html` in a browser. The site has no build step or JavaScript dependency. Fonts load from Google Fonts when online; system fallbacks are included. The coyote case study figures are bundled locally, so they also display in a `file://` preview.
+Open `index.html` in a browser. The site has no build step. Project filters use a bundled JavaScript file, and all projects are visible when JavaScript is disabled. Fonts load from Google Fonts when online, with system fallbacks. The coyote case study figures are bundled locally, so they also display in a `file://` preview.
 
 ## Project files
 

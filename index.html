@@ -10,6 +10,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <script src="project-filters.js" defer></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -46,70 +47,103 @@
         <p class="eyebrow">PROJECTS</p>
         <h2 id="work-title">Questions I have worked on.</h2>
       </div>
-      <article class="project-feature">
-        <figure class="project-image project-image-dark">
-          <img src="assets/koeln_29.png" alt="Koeln 29 from the land-cover segmentation project.">
-          <figcaption>OpenEarthMap &middot; Koeln 29</figcaption>
-        </figure>
-        <div class="project-summary">
-          <div class="project-meta mono-label"><span>COMPUTER VISION</span><span>2025</span></div>
-          <h3>Land Cover in Urban, Hetrogenous Enviroments</h3>
-          <p>I trained 2 Semantic Segmentation frameworks, U-Net and DeepLabV3+, to label land cover in high-resolution satellite and aerial images. This project seeks to address the overgeneralization that broader Land Cover models often take, and compare how the models' predictions vary.</p>
-          <div class="tag-row" aria-label="Project methods">
-            <span>TensorFlow</span><span>U-Net</span><span>DeepLabV3+</span>
-          </div>
-          <a class="arrow-link" href="projects/openearthmap-segmentation/index.html">Read the case study <span aria-hidden="true">&#8599;</span></a>
+      <div class="project-filter-bar" hidden>
+        <div class="project-filters" role="group" aria-label="Filter projects by tag">
+          <button type="button" data-filter="all" aria-pressed="true">All projects</button>
+          <button type="button" data-filter="data-science" aria-pressed="false">Data Science</button>
+          <button type="button" data-filter="gis" aria-pressed="false">GIS</button>
+          <button type="button" data-filter="data-engineering" aria-pressed="false">Data Engineering</button>
+          <button type="button" data-filter="data-visualization" aria-pressed="false">Data Visualization</button>
+          <button type="button" data-filter="ml-ops" aria-pressed="false">ML Ops</button>
         </div>
-      </article>
-      <p class="attribution-note">Dataset: <a href="https://doi.org/10.5281/zenodo.7223446">OpenEarthMap</a>.</p>
-      <article class="project-feature project-feature-secondary">
-        <figure class="project-image">
-          <img src="assets/kde-estimates.jpg" alt="Kernel Density Estimation estimates for coyote home ranges from radio-collar locations.">
-          <figcaption>Kernel density estimates from radio-collar locations</figcaption>
-        </figure>
-        <div class="project-summary">
-          <div class="project-meta mono-label"><span>GEOSPATIAL ANALYSIS</span><span>HOME RANGES</span></div>
-          <h3>Where coyotes spend time</h3>
-          <p>I mapped 984 collar locations from seven coyotes using Minimum Convex Polygons and Kernel Density Estimation. The two methods show different things: the outer extent of movement and the places where locations cluster.</p>
-          <div class="tag-row" aria-label="Project methods">
-            <span>ArcGIS</span><span>ArcPy</span><span>KDE &amp; MCP</span>
+        <p class="project-filter-status" role="status"></p>
+      </div>
+      <div class="project-list" id="project-list">
+        <article>
+          <div class="project-feature">
+            <figure class="project-image project-image-dark">
+              <img src="assets/koeln_29.png" alt="Koeln 29 from the land-cover segmentation project.">
+              <figcaption>OpenEarthMap &middot; Koeln 29</figcaption>
+            </figure>
+            <div class="project-summary">
+              <h3>Land Cover in Urban, Hetrogenous Enviroments</h3>
+              <ul class="project-tags" role="list" aria-label="Project tags">
+                <li data-project-tag="data-science">Data Science</li>
+                <li data-project-tag="gis">GIS</li>
+              </ul>
+              <p>I trained 2 Semantic Segmentation frameworks, U-Net and DeepLabV3+, to label land cover in high-resolution satellite and aerial images. This project seeks to address the overgeneralization that broader Land Cover models often take, and compare how the models' predictions vary.</p>
+              <div class="tag-row" aria-label="Project methods">
+                <span>TensorFlow</span><span>U-Net</span><span>DeepLabV3+</span>
+              </div>
+              <a class="arrow-link" href="projects/openearthmap-segmentation/index.html">Read the case study <span aria-hidden="true">&#8599;</span></a>
+            </div>
           </div>
-          <a class="arrow-link" href="projects/coyote-home-range/index.html">Compare KDE and MCP <span aria-hidden="true">&#8599;</span></a>
-        </div>
-      </article>
-      <p class="attribution-note">Original analysis: <a href="https://sites.google.com/view/alexandersheldon-portfolio/home-range-analysis-a-geospatial-analysis-of-coyote-movement-patterns">Home Range Analysis</a>.</p>
-      <article class="project-feature project-feature-secondary">
-        <figure class="project-image project-image-dark">
-          <img src="assets/ecoessentials-tableau-dashboard.png" alt="Tableau dashboard for Eco Essentials sales and marketing email activity, connected to the Snowflake warehouse.">
-          <figcaption>Eco Essentials Analytics &middot; Tableau dashboard</figcaption>
-        </figure>
-        <div class="project-summary">
-          <div class="project-meta mono-label"><span>DATA WAREHOUSING</span><span>DATA 5360</span></div>
-          <h3>Sales and email activity in one warehouse</h3>
-          <p>For Eco Essentials, I helped build a Snowflake warehouse that combines online orders with Salesforce Marketing Cloud events. Shared customer, campaign, and date dimensions make both business processes easier to query together.</p>
-          <div class="tag-row" aria-label="Project tools">
-            <span>Snowflake</span><span>dbt</span><span>Fivetran</span>
+          <p class="attribution-note">Dataset: <a href="https://doi.org/10.5281/zenodo.7223446">OpenEarthMap</a>.</p>
+        </article>
+        <article>
+          <div class="project-feature">
+            <figure class="project-image">
+              <img src="assets/kde-estimates.jpg" alt="Kernel Density Estimation estimates for coyote home ranges from radio-collar locations.">
+              <figcaption>Kernel density estimates from radio-collar locations</figcaption>
+            </figure>
+            <div class="project-summary">
+              <h3>Where coyotes spend time</h3>
+              <ul class="project-tags" role="list" aria-label="Project tags">
+                <li data-project-tag="data-science">Data Science</li>
+                <li data-project-tag="gis">GIS</li>
+                <li data-project-tag="data-visualization">Data Visualization</li>
+              </ul>
+              <p>I mapped 984 collar locations from seven coyotes using Minimum Convex Polygons and Kernel Density Estimation. The two methods show different things: the outer extent of movement and the places where locations cluster.</p>
+              <div class="tag-row" aria-label="Project methods">
+                <span>ArcGIS</span><span>ArcPy</span><span>KDE &amp; MCP</span>
+              </div>
+              <a class="arrow-link" href="projects/coyote-home-range/index.html">Compare KDE and MCP <span aria-hidden="true">&#8599;</span></a>
+            </div>
           </div>
-          <a class="arrow-link" href="projects/ecoessentials-warehouse/index.html">Explore the warehouse <span aria-hidden="true">&#8599;</span></a>
-        </div>
-      </article>
-      <p class="attribution-note">Course project &middot; <a href="https://github.com/clairejo735/data-5360-dbt">dbt project repository</a>.</p>
-      <article class="project-feature project-feature-secondary">
-        <figure class="project-image">
-          <img src="assets/mlops-system.svg" alt="Diagram of the Flask model monitoring workflow, connecting MLflow, SQLite, optional Arize, and explanation tools.">
-          <figcaption>Model monitoring demo &middot; inference workflow</figcaption>
-        </figure>
-        <div class="project-summary">
-          <div class="project-meta mono-label"><span>MACHINE LEARNING OPERATIONS</span><span>CALIFORNIA HOUSING</span></div>
-          <h3>Making a model prediction inspectable</h3>
-          <p>I built a Flask demo that saves housing predictions and their inputs, explains results with SHAP, compares saved cases with UMAP, and can send inference events to Arize for monitoring.</p>
-          <div class="tag-row" aria-label="Project tools">
-            <span>Flask</span><span>MLflow</span><span>Arize</span><span>Celery</span>
+          <p class="attribution-note">Original analysis: <a href="https://sites.google.com/view/alexandersheldon-portfolio/home-range-analysis-a-geospatial-analysis-of-coyote-movement-patterns">Home Range Analysis</a>.</p>
+        </article>
+        <article>
+          <div class="project-feature">
+            <figure class="project-image project-image-dark">
+              <img src="assets/ecoessentials-tableau-dashboard.png" alt="Tableau dashboard for Eco Essentials sales and marketing email activity, connected to the Snowflake warehouse.">
+              <figcaption>Eco Essentials Analytics &middot; Tableau dashboard</figcaption>
+            </figure>
+            <div class="project-summary">
+              <h3>Sales and email activity in one warehouse</h3>
+              <ul class="project-tags" role="list" aria-label="Project tags">
+                <li data-project-tag="data-engineering">Data Engineering</li>
+                <li data-project-tag="data-visualization">Data Visualization</li>
+              </ul>
+              <p>For Eco Essentials, I helped build a Snowflake warehouse that combines online orders with Salesforce Marketing Cloud events. Shared customer, campaign, and date dimensions make both business processes easier to query together.</p>
+              <div class="tag-row" aria-label="Project tools">
+                <span>Snowflake</span><span>dbt</span><span>Fivetran</span>
+              </div>
+              <a class="arrow-link" href="projects/ecoessentials-warehouse/index.html">Explore the warehouse <span aria-hidden="true">&#8599;</span></a>
+            </div>
           </div>
-          <a class="arrow-link" href="projects/model-monitoring/index.html">Explore the inference workflow <span aria-hidden="true">&#8599;</span></a>
-        </div>
-      </article>
-      <p class="attribution-note">Local ML operations demo &middot; <a href="https://github.com/AlexanderSheldon/data5580_hw">source repository</a>.</p>
+          <p class="attribution-note">Course project &middot; <a href="https://github.com/clairejo735/data-5360-dbt">dbt project repository</a>.</p>
+        </article>
+        <article>
+          <div class="project-feature">
+            <figure class="project-image">
+              <img src="assets/mlops-system.svg" alt="Diagram of the Flask model monitoring workflow, connecting MLflow, SQLite, optional Arize, and explanation tools.">
+              <figcaption>Model monitoring demo &middot; inference workflow</figcaption>
+            </figure>
+            <div class="project-summary">
+              <h3>Making a model prediction inspectable</h3>
+              <ul class="project-tags" role="list" aria-label="Project tags">
+                <li data-project-tag="ml-ops">ML Ops</li>
+              </ul>
+              <p>I built a Flask demo that saves housing predictions and their inputs, explains results with SHAP, compares saved cases with UMAP, and can send inference events to Arize for monitoring.</p>
+              <div class="tag-row" aria-label="Project tools">
+                <span>Flask</span><span>MLflow</span><span>Arize</span><span>Celery</span>
+              </div>
+              <a class="arrow-link" href="projects/model-monitoring/index.html">Explore the inference workflow <span aria-hidden="true">&#8599;</span></a>
+            </div>
+          </div>
+          <p class="attribution-note">Local ML operations demo &middot; <a href="https://github.com/AlexanderSheldon/data5580_hw">source repository</a>.</p>
+        </article>
+      </div>
     </section>
 
     <section class="experience-section" id="experience" aria-labelledby="experience-title">
