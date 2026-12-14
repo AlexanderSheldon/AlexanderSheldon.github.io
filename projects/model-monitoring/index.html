@@ -4,80 +4,123 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f2ec">
-  <meta name="description" content="A Flask model monitoring demo that connects MLflow, SQLite, SHAP, UMAP, Arize, Celery, Redis, and an on-demand AI explanation.">
-  <title>Model Monitoring Demo | Alexander Sheldon</title>
+  <meta name="description" content="How I built a Flask microservice to serve a versioned California Housing model, explain predictions with SHAP, compare them with UMAP and monitor the model with Arize.">
+  <title>Deploying, Explaining, and Monitoring an ML model through a microservice | Alexander Sheldon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&amp;family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../../styles.css">
 </head>
-<body>
+<body class="mlops-case-study">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">
-      <span class="wordmark-mark">AS</span>
-      <span>Alexander Sheldon</span>
-    </a>
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="../../index.html#work">Projects</a>
-      <a href="../../index.html#experience">Experience</a>
-      <a class="nav-index" href="#sources">Project files</a>
+      <a href="../../index.html">Home</a>
+      <a href="#sources">Sources</a>
     </nav>
   </header>
 
   <main id="main" class="report-main">
-    <p class="report-breadcrumb"><a href="../../index.html">Portfolio</a> / Project 04</p>
     <header class="report-header">
-      <p class="report-kicker">MACHINE LEARNING OPERATIONS &middot; FLASK &middot; MLFLOW</p>
-      <h1 class="report-title">A model prediction I can inspect later</h1>
-      <p class="report-deck">I built a local application around a California housing regression model so a prediction does more than return a number. The app saves its inputs and result, shows why the model responded as it did, compares the case with saved predictions, and can send inference events to Arize.</p>
+      <h1 class="report-title">Deploying, Explaining, and Monitoring an ML model through a microservice</h1>
+      <p class="report-deck">The point of this project was to take a machine learning model from a notebook and work through what it would take to put it into production. The model itself is extremely simple. I trained a decision tree regressor on the California Housing dataset provided by scikit-learn.</p>
+      <p class="report-deck">Once I had a trained model, how would someone else in an organization actually use it? I developed a Flask microservice with six objectives in mind.</p>
+      <ul class="observation-list">
+        <li>Send data to the model and retrieve previous predictions.</li>
+        <li>Store and version the model with MLflow.</li>
+        <li>Evaluate why the model made a particular prediction using SHAP values.</li>
+        <li>Find similar predictions using UMAP embeddings.</li>
+        <li>Monitor the health of the model with Arize.</li>
+        <li>Generate natural language explanations of the model&rsquo;s decision.</li>
+      </ul>
     </header>
 
-    <section class="report-section" aria-labelledby="problem-title">
-      <h2 id="problem-title">Why save a prediction?</h2>
-      <p>A prediction is hard to evaluate if its input features disappear after the API response. This demo records the eight housing features, model name and version, prediction, time, and an observed value when one becomes available. It gives the interface something concrete to explain and gives monitoring a link between an inference and its eventual ground truth.</p>
-      <p>The active model is a scikit-learn decision tree for California housing prices. Its output uses $100,000 units, so a value of 2.5 means roughly $250,000. I use this public dataset to demonstrate the workflow rather than to claim a deployable property valuation service.</p>
-    </section>
-
-    <section class="report-section" aria-labelledby="flow-title">
-      <h2 id="flow-title">The path through the app</h2>
-      <p>At startup, Flask loads the registered model, SHAP explainer, and fitted UMAP artifact from MLflow. For a normal UI request, Flask validates the inputs, predicts, computes the available explanations and embedding, and commits the record to SQLite. If Arize is enabled, the app also attempts to send the inference event. An observed value can be added later and sent as a separate label event.</p>
-      <figure class="report-figure report-figure-wide">
-        <img src="../../assets/mlops-system.svg" alt="System diagram connecting the Flask request, MLflow model, SQLite record, optional Arize logging, SHAP and UMAP views, optional Redis and Celery jobs, and on-demand Gemini explanations.">
-        <figcaption>The local inference workflow. Redis and Celery are used only for requests explicitly queued as background jobs; the current browser flow normally waits for Flask.</figcaption>
+    <section class="report-section" aria-labelledby="architecture-title">
+      <h2 id="architecture-title">Microservice Architecture</h2>
+      <p>I used a hexagonal architecture to organize the microservice. The idea was to separate the code that makes a prediction from the code that handles requests and communicates with outside services. Whether I fill out the form in the user interface or send a request directly to the REST API, the same Flask route passes the request to the prediction controller. The controller then calls the services responsible for making and saving the prediction.</p>
+      <figure class="report-figure report-figure-wide mlops-diagram">
+        <a href="../../assets/Hexagonal.drawio.png">
+          <img src="../../assets/Hexagonal.drawio.png" width="1042" height="377" alt="Open the full architecture diagram showing Flask routes, the prediction controller, Redis and Celery workers, and connections to MLflow, SQLite, Arize and Gemini.">
+        </a>
+        <figcaption>The two paths a request can take through the microservice. The asynchronous path is labeled <code>wait=true</code> in my diagram. In the API, <code>wait=false</code> queues the request.</figcaption>
       </figure>
-      <p>The app exposes optional asynchronous routes: a <code>wait=false</code> prediction, SHAP, or UMAP job is placed on Redis and executed by a Celery worker. Redis also keeps temporary task results. SQLite remains the durable store for predictions. The worker starts its own Flask app and loads its own model artifacts.</p>
+      <p>One of the benefits of this architecture is how easy it makes testing. For example, I wanted to make sure that if Arize went down, a user could still get a prediction.</p>
+      <p>Because I wrote a gateway to handle communication with Arize, I could simulate an outage by replacing one method in the gateway with a mock that raises an error every time it is called. In my test, I sent a request to the API and checked that I still received a successful response. The application saves the prediction in SQLite before attempting to send it to Arize, which means I can also retrieve that prediction later.</p>
+
+      <h3 class="report-subheading">Handling background tasks with Redis and Celery</h3>
+      <p>The browser uses the default setting, <code>wait=true</code>. Flask waits for the prediction, SHAP values and UMAP embedding before sending the response.</p>
+      <p>If I want to submit another request while the first one is still processing, I can send <code>wait=false</code> to queue the task in Redis. Flask returns a task ID and a URL I can use to check its status. A Celery worker picks up the task, runs it and stores the result temporarily in Redis. I can also queue a task to generate SHAP values or a UMAP embedding for a prediction I have already made.</p>
     </section>
 
-    <section class="report-section" aria-labelledby="interface-title">
-      <h2 id="interface-title">Making the result inspectable</h2>
-      <ol class="observation-list">
-        <li><strong>SHAP waterfall.</strong> The interface renders a waterfall plot for one prediction, showing how features move the model output away from its baseline.</li>
-        <li><strong>UMAP comparison.</strong> A chart places the current case among saved prediction embeddings. A button adds temporary synthetic points for a visual comparison without writing those points to the database.</li>
-        <li><strong>Observed value.</strong> A later ground-truth value can be stored against the original prediction and, when configured, reported to Arize.</li>
-        <li><strong>AI explanation.</strong> An on-demand Gemini request produces a plain-language summary using the prediction and a small set of saved comparisons. The browser also shows the HTTP requests it makes to Flask.</li>
-      </ol>
-      <p>The saved-case ranking currently uses cosine similarity on two-dimensional UMAP coordinates. I treat that as a demo comparison, since chart coordinates are not a strong basis for measuring similarity between original housing records.</p>
+    <section class="report-section" aria-labelledby="startup-title">
+      <h2 id="startup-title">What happens when the app starts?</h2>
+      <p>When I trained the decision tree, I set aside 20% of the data for testing. I logged the mean squared error and R&sup2; in MLflow and registered the model under the name <code>california-housing</code>. This allows me to train and register another version of the model and still specify which version the application will use.</p>
+      <figure class="report-figure report-figure-wide mlops-diagram">
+        <a href="../../assets/Startup.drawio.png">
+          <img src="../../assets/Startup.drawio.png" width="581" height="232" alt="Open the full startup diagram showing Flask loading the model, SHAP explainer and UMAP from MLflow, initializing SQLite and configuring clients alongside Redis and Celery workers.">
+        </a>
+        <figcaption>MLflow needs to be running when I create the Flask app. I start Redis and the Celery worker separately when I want to run background tasks.</figcaption>
+      </figure>
+      <p>The first thing <code>create_app()</code> does is create the Flask application and load its configuration. The MLflow gateway then retrieves version 2 of the California Housing model, the SHAP explainer and the fitted UMAP model. Because I load all three at startup, I can use them for subsequent requests without having to retrieve them from MLflow each time.</p>
+      <p>Next, I initialize the client I use for written explanations and, if monitoring is enabled, the Arize client. SQLAlchemy connects to the local SQLite database and creates any missing tables. Finally, I configure Celery and register the routes that make up the API.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="prediction-title">
+      <h2 id="prediction-title">Making and retrieving a prediction</h2>
+      <p>Each observation in the California Housing dataset represents a census block group. For example, if I wanted to estimate the median home value for a block group, I would need to provide the median income, median house age, average number of rooms and bedrooms, population, average occupancy, latitude and longitude.</p>
+      <p>These are the default values I used in the form, in the order the API receives them.</p>
+      <pre class="mlops-request"><code>POST /model/california-housing/version/2
+
+{
+  "features": [
+    [8.3252, 41, 6.9841, 1.0238, 322, 2.5556, 37.88, -122.23]
+  ]
+}</code></pre>
+      <p>The service checks that I sent one row of eight numeric values. Because the request only contains the values, I have to supply them in the same order I used when I trained the model. The model returns the estimated median home value in units of $100,000. For example, a prediction of 2.5 would translate to $250,000.</p>
+      <p>Along with the estimate, I get back a prediction ID. If I wanted to review this estimate six months later, I could send a <code>GET</code> request to <code>/prediction/&lt;id&gt;</code> and retrieve the original inputs, the prediction and the version of the model that made it. This becomes particularly useful if I have since retrained the model.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="explanation-title">
+      <h2 id="explanation-title">Why did the model make that prediction?</h2>
+      <h3 class="report-subheading">SHAP values</h3>
+      <p>Knowing that median income is an important feature in the model tells me very little about how it affected the estimate for this particular block group. I used SHAP to calculate how much each of the eight features contributed to an individual prediction. The waterfall plot in the application starts at the model&rsquo;s baseline value and shows how much each feature increased or decreased the estimate.</p>
+      <p><code>POST /prediction/&lt;id&gt;/shap</code> calculates SHAP values when I click Generate SHAP.</p>
+      <h3 class="report-subheading">Finding similar predictions with UMAP</h3>
+      <p>Another question I had was how this block group compared to others the model had already made predictions for. While I could easily plot latitude and longitude on a map, I also wanted to account for the other six features. I used UMAP to reduce all eight features to two coordinates, which allowed me to plot the current observation alongside previous ones.</p>
+      <p>To find similar observations, I calculate the cosine similarity between the current embedding and the embeddings saved for the same model version. Because I am comparing the two coordinates, observations that rank highly can still differ considerably in their original eight features.</p>
+      <p><code>POST /prediction/&lt;id&gt;/umap</code> generates the embedding when I click Generate UMAP.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="llm-explanation-title">
+      <h2 id="llm-explanation-title">Generating explanations with an LLM</h2>
+      <p>If someone has never worked with SHAP values or UMAP embeddings before, they may have trouble reading the waterfall plot or embedding space. I added a written explanation so they could see which features pushed the estimate up or down and how the estimate compared with those for similar block groups.</p>
+      <p>When I click Generate explanation, Flask retrieves the saved prediction and its inputs, along with any available SHAP values. It uses the UMAP embedding to find up to five similar predictions by default and passes those cases and the current prediction to Gemini when it is configured. I ask Gemini to return a summary and a list of differences as JSON so the interface can display them separately.</p>
+      <p><code>GET /prediction/&lt;id&gt;/explainer</code> generates the written explanation for the saved prediction.</p>
     </section>
 
     <section class="report-section" aria-labelledby="monitoring-title">
-      <h2 id="monitoring-title">Monitoring and operational boundaries</h2>
-      <p>Arize logging is optional and configured by environment variables. The app sends prediction metadata, input features, and any available observed value to the hosted service. If the send fails, Flask records an error locally and still returns the prediction. This keeps the API usable, but failed events have no durable retry queue.</p>
-      <p>This repository does not create Arize drift or performance alert rules. Those would need separate configuration and verification in Arize. The same distinction applies to the optional Gemini explanation: it runs synchronously when requested and can be delayed by provider timeouts.</p>
-      <p>SQLite and the single-process startup path suit a local demonstration. The repo has no authentication or database migration system, and its dependency declarations need alignment before a clean deployment. These are the next engineering steps I would take before serving real users.</p>
-    </section>
-
-    <section class="report-section" aria-labelledby="validation-title">
-      <h2 id="validation-title">What I checked</h2>
-      <p>The repository includes tests for input validation, controllers, the Arize gateway, task configuration and status, saved-case selection, and the LLM endpoint. In my local full-suite run, 74 tests passed and one failed because the local Gemini setting caused a test that expected an unconfigured provider to make a live call. The targeted test passed with the provider setting overridden. Live end-to-end Arize delivery and alert behavior are separate validation steps.</p>
+      <h2 id="monitoring-title">Monitoring the model with Arize</h2>
+      <p>One issue with monitoring a model in production is that I may have to wait quite a while to find out how accurate a prediction was. In the meantime, I can look at how the data being sent to the model has changed. For example, am I receiving more requests for block groups with higher median incomes than I was two weeks ago?</p>
+      <p>With monitoring enabled, the application sends each prediction and its eight input features to Arize. I also wrote a script that randomly selects 500 observations from the test set, runs them through version 2 of the model and sends the features, predictions and actual values to Arize. This gives me a validation baseline I can use to compare incoming requests with the data I tested the model on.</p>
+      <h3 class="report-subheading">Which features would I look at first?</h3>
+      <p>For the comparison below, I used two weeks of production data as my baseline. I wanted to see how the distribution of each feature had changed over the last seven days. Arize measures this difference using the Population Stability Index (PSI). The more the distribution of a feature differs from its baseline, the higher its PSI.</p>
+      <figure class="report-figure report-figure-wide mlops-diagram">
+        <a href="../../assets/arize-housing-drift.png">
+          <img src="../../assets/arize-housing-drift.png" width="2635" height="1559" alt="Open the full Arize drift table for California Housing. All eight features show a PSI of 0.115. Median income ranks first for prediction drift impact at 0.243, followed by latitude at 0.041.">
+        </a>
+        <figcaption>Arize&rsquo;s Drift tab for all versions of the California Housing model. The baseline covers two weeks of production data ending three days before I took this screenshot.</figcaption>
+      </figure>
+      <p>Interestingly, Arize displayed a PSI of 0.115 for all eight features. However, the prediction drift impact for median income (<code>MedInc</code>) was 0.243, almost six times that of latitude at 0.041. If the two features drifted by roughly the same amount, why was there such a large difference in their impact scores?</p>
+      <p>Arize calculates prediction drift impact by multiplying each feature&rsquo;s PSI by its importance to the model. In this case, the model relied much more heavily on median income than it did on latitude, which you can see in the Feature Importance column (2.122 compared to 0.360).</p>
+      <p>I would start by looking at the distribution of median income for both time periods to see which income ranges accounted for the difference. To find out whether my estimates had become less accurate for those block groups, I would need their actual median home values.</p>
+      <p>When I enter an actual value, the interface calls <code>POST /prediction/&lt;id&gt;/actual</code>. The application saves the value in SQLite and, when monitoring is enabled, sends it to Arize with the original prediction ID so I can compare it with the estimate.</p>
     </section>
 
     <section class="report-section" id="sources" aria-labelledby="sources-title">
-      <h2 id="sources-title">Source code</h2>
+      <h2 id="sources-title">Source Code</h2>
       <ul class="report-source-list">
-        <li><a href="https://github.com/AlexanderSheldon/data5580_hw">ML operations demo repository</a> &middot; Flask app, model training, utility scripts, and tests</li>
-        <li><a href="https://github.com/AlexanderSheldon/data5580_hw/tree/main/data5580_hw">Application package</a> &middot; routes, controllers, services, and gateways</li>
-        <li><a href="https://github.com/AlexanderSheldon/data5580_hw/tree/main/tests">Test suite</a></li>
+        <li><a href="https://github.com/AlexanderSheldon/data5580_hw/tree/final-project">ML Ops project on GitHub</a> &middot; Application and local setup instructions</li>
       </ul>
     </section>
     <a class="back-to-work" href="../../index.html#work">&larr; Back to selected projects</a>

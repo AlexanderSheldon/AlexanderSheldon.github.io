@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2ec">
+  <meta name="description" content="How I refactored the AGNES backend and helped the chatbot answer questions with citations to Utah State University Extension research.">
+  <title>AGNES &mdash; Using USU Extension Research to Answer Agricultural Questions | Alexander Sheldon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../../index.html">Home</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </header>
+
+  <main id="main" class="report-main">
+    <header class="report-header">
+      <h1 class="report-title">AGNES &mdash; Using USU Extension Research to Answer Agricultural Questions</h1>
+      <p class="report-deck">USU Extension publishes fact sheets on topics from gardening to livestock. I&rsquo;m working with Extension on AGNES (Agricultural Guidance and Natural resource Extension Service), a chatbot that searches that research and uses it to answer questions. I joined after the chatbot was already built. My work has focused on reorganizing the backend, adding research to the knowledge base and making it easier to ask questions and follow up on the sources.</p>
+      <p class="report-deck"><a class="text-link" href="https://extensionassistant.org/">Try AGNES <span aria-hidden="true">&#8599;</span></a></p>
+    </header>
+
+    <section class="report-section" aria-labelledby="backend-title">
+      <h2 id="backend-title">Refactoring the backend</h2>
+      <p>When I started working on AGNES, it was difficult to follow what happened between sending a message and getting a response. The original backend was organized as a monolith, so understanding one part of the chat flow often meant reading through code for several other parts of the app. As we worked through the refactor, we also found code the app was no longer using and removed it. The team noticed faster responses after the refactor.</p>
+      <p>I used a hexagonal architecture to give each part of the app a clearer job. A Django controller receives the request and hands it to the chat use case, which coordinates what happens next. The use case works through interfaces for operations such as saving conversations and getting an answer from OpenAI. Adapters contain the code that talks to those systems. This makes it possible to test the chat flow with a substitute for OpenAI, without making an API call for each test.</p>
+      <p>I used the same approach in my model deployment project. <a href="../model-monitoring/index.html#architecture-title">Learn more about this here</a>.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="collecting-title">
+      <h2 id="collecting-title">Collecting USU Extension research</h2>
+      <p>I uploaded documents to an OpenAI vector store from two sources. For the Extension website, I used a Selenium scraper to collect the text from published pages. The second source was an Amazon S3 bucket containing fact sheet PDFs from USU&rsquo;s Digital Commons repository. I uploaded those files and am finishing the work that will let AGNES retrieve and cite them in live answers.</p>
+      <p>I kept the original URL, title, authors and publication date with each document when those details were available. OpenAI handles splitting the text into smaller passages and creating embeddings for search. Keeping the original URL with the document gives AGNES a link back to the full publication even when it retrieves only a short excerpt.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="retrieval-title">
+      <h2 id="retrieval-title">How does AGNES answer a question?</h2>
+      <p>AGNES uses retrieval-augmented generation (RAG), which means it looks up relevant material before asking the model to write an answer. The search can rewrite a question to find better matches, then ranks the passages by relevance. AGNES takes excerpts from up to five distinct articles and sends them to the model with the original question.</p>
+      <p>I changed the system prompt to ask for numbered citations next to the claims they support and to have the model say when the excerpts don&rsquo;t answer the question. Each number refers to a retrieved article, and the app builds the source links from the URLs saved during upload.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="citations-title">
+      <h2 id="citations-title">Citing sources and finding related research</h2>
+      <p>For my class demo, I asked AGNES what I should do with apples melted onto sidewalks. The question came from the &ldquo;Forgotten Fruits&rdquo; section of an Extension fact sheet on urban foraging. AGNES found the article, cited it and pointed out that the fact sheet didn&rsquo;t give specific instructions for those apples. You can see the original passage and the answer side by side.</p>
+      <div class="report-figure-grid">
+        <figure class="report-figure">
+          <a href="../../assets/agnes-urban-foraging.png">
+            <img src="../../assets/agnes-urban-foraging.png" width="837" height="1088" alt="Enlarge the Extension fact sheet page. The Forgotten Fruits section describes fruit left on sidewalks and includes a photo of apples gathered on campus." loading="lazy">
+          </a>
+          <figcaption>The &ldquo;Forgotten Fruits&rdquo; section in <cite>Urban Edibles: Ornamentals</cite>.</figcaption>
+        </figure>
+        <figure class="report-figure">
+          <a href="../../assets/agnes-chat-demo.png">
+            <img src="../../assets/agnes-chat-demo.png" width="1096" height="1251" alt="Enlarge the AGNES class demo. The answer cites Urban Edibles: Ornamentals, and Explore the Sources shows a summary and three related links." loading="lazy">
+          </a>
+          <figcaption>The AGNES response with <strong>Explore the Sources</strong> expanded.</figcaption>
+        </figure>
+      </div>
+      <p>Under <strong>Explore the Sources</strong>, users can open the original article or ask for a short summary. The related research option uses that summary to search for up to three more articles. Using the summary for this second search lets someone follow a topic from a particular source, even if they started with a narrow question about apples.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="dictation-title">
+      <h2 id="dictation-title">Dictating questions</h2>
+      <p>I added a microphone button so users can speak a question. The browser records the audio and sends it for transcription. AGNES puts the transcript in the question box so the user can correct any misheard words before pressing Send.</p>
+    </section>
+
+    <section class="report-section" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Sources</h2>
+      <ul class="report-source-list">
+        <li><a href="https://extensionassistant.org/">AGNES</a> &middot; Live chatbot</li>
+        <li><a href="https://extension.usu.edu/sustainability/research/urban-edibles-ornamentals">Urban Edibles: Ornamentals</a> &middot; Utah State University Extension fact sheet</li>
+      </ul>
+    </section>
+    <a class="back-to-work" href="../../index.html#work">&larr; Back to projects</a>
+  </main>
+
+  <footer class="site-footer">
+    <span>Alexander Sheldon</span>
+    <a href="#main">Back to top &uarr;</a>
+  </footer>
+</body>
+</html>

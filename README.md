@@ -12,7 +12,7 @@ The OpenEarthMap case study is at `projects/openearthmap-segmentation/`. Its `so
 
 The Eco Essentials data warehouse case study is at `projects/ecoessentials-warehouse/`. Its bus matrix, star schema, and Tableau dashboard images are stored in `assets/`; the source dbt project is linked from the case study.
 
-The model monitoring case study is at `projects/model-monitoring/`. Its workflow illustration is in `assets/mlops-system.svg`; the Flask application and tests are linked from the case study.
+The model monitoring case study is at `projects/model-monitoring/`. The homepage card and case study use the same architecture diagram in `assets/Hexagonal.drawio.png`. The case study links to the Flask application and tests.
 
 ## Publish with GitHub Pages
 

@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f2f2ec">
-  <meta name="description" content="An Eco Essentials analytics warehouse built with Snowflake, dbt, and Fivetran for sales and marketing email analysis.">
-  <title>Eco Essentials Analytics | Alexander Sheldon</title>
+  <meta name="description" content="My team and I built a Snowflake data warehouse for Eco Essentials so we could compare online sales with email activity for each marketing campaign in Tableau.">
+  <title>Building a Data Warehouse for Eco Essentials | Alexander Sheldon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -14,80 +14,70 @@
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">
-      <span class="wordmark-mark">AS</span>
-      <span>Alexander Sheldon</span>
-    </a>
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="../../index.html#work">Projects</a>
-      <a href="../../index.html#experience">Experience</a>
-      <a class="nav-index" href="#sources">Project files</a>
+      <a href="../../index.html">Home</a>
+      <a href="#sources">Sources</a>
     </nav>
   </header>
 
   <main id="main" class="report-main">
-    <p class="report-breadcrumb"><a href="../../index.html">Portfolio</a> / Project 03</p>
     <header class="report-header">
-      <p class="report-kicker">DATA 5360 &middot; SNOWFLAKE &middot; DBT</p>
-      <h1 class="report-title">Eco Essentials Analytics</h1>
-      <p class="report-deck">I helped design an analytics warehouse for an eco-friendly cookware company. It brings sales and marketing email activity into one place so the team can follow orders over time and connect campaign events to purchases.</p>
+      <h1 class="report-title">Building a Data Warehouse for Eco Essentials</h1>
+      <p class="report-deck">For my data warehousing class, my team and I built a Snowflake warehouse for Eco Essentials, a fictional cookware company. We wanted to answer a question the company might ask. If Eco Essentials sent out an email offering a discount on cookware, how many of the people who opened the email went on to make a purchase?</p>
     </header>
 
     <section class="report-section" aria-labelledby="questions-title">
-      <h2 id="questions-title">Two business processes</h2>
-      <p>The project starts with two questions: How are online sales changing? Which campaign emails lead to purchases? The source data comes from online transactions in Amazon RDS Postgres and email events from Salesforce Marketing Cloud in AWS S3.</p>
+      <h2 id="questions-title">Where was the data stored?</h2>
+      <p>Eco Essentials stored its online orders in a PostgreSQL database hosted on Amazon RDS. The records of which emails were sent, opened and clicked came from Salesforce Marketing Cloud and were stored in an Amazon S3 bucket.</p>
+      <p>Before we started moving data, we put together a bus matrix. We listed the two business processes we were interested in and identified the dimensions we would need to analyze each one. For example, I would need to know which product a customer purchased to calculate sales by product. However, I could calculate how often customers opened an email without knowing anything about the products they purchased.</p>
       <figure class="report-figure report-figure-wide">
         <img src="../../assets/ecoessentials-bus-matrix.png" alt="Eco Essentials bus matrix showing the sales and marketing email conversion processes and their shared dimensions.">
-        <figcaption>The bus matrix maps each business process to its dimensions. Campaign, date, and customer are conformed across sales and email conversion.</figcaption>
+        <figcaption>We could use three dimensions to analyze both processes &mdash; customer, campaign and date.</figcaption>
       </figure>
     </section>
 
     <section class="report-section" aria-labelledby="model-title">
-      <h2 id="model-title">A shared dimensional model</h2>
-      <p>I used a star schema so the two processes could share dimensions without forcing them into one fact table. The sales fact is at the order-line grain: one product in one order, with its quantity, discount, original price, discounted price, customer, date, and optional campaign.</p>
-      <p>The marketing fact records one subscriber interaction with a campaign email at a point in time. It is factless: each row represents an event, such as sent, opened, or clicked, linked to email, campaign, customer, date, event type, and timestamp dimensions.</p>
+      <h2 id="model-title">What does one row in each table represent?</h2>
+      <p>Say a customer ordered two frying pans and a saucepan. If we stored one row for the entire order, how would we account for a discount that only applied to the frying pans? We decided to store one row for each product in an order. In this example, the order would have two rows, with a quantity of two for the frying pans and one for the saucepan.</p>
+      <p>In data warehousing, this level of detail is referred to as the grain of the fact table. With the grain established, we could store the quantity, discount, original price and price after the discount for each order line.</p>
+      <p>We ran into a similar question with the marketing emails. If we sent a customer an email, the customer opened it and then clicked a link, we wanted to capture all three events. Each row in our second fact table represents one event for one subscriber at a particular point in time. This is referred to as a factless fact table because we can count the rows themselves to determine how many times an event occurred.</p>
       <figure class="report-figure report-figure-wide">
         <img src="../../assets/ecoessentials-star-schema.png" alt="Entity relationship diagram for the Eco Essentials warehouse, with sales and email-conversion facts connected to dimension tables.">
-        <figcaption>The completed entity relationship diagram. Shared customer, campaign, and date dimensions let queries use consistent definitions across both processes.</figcaption>
+        <figcaption>Our star schema. Both fact tables use the same customer, campaign and date dimensions, which are referred to as conformed dimensions.</figcaption>
       </figure>
     </section>
 
     <section class="report-section" aria-labelledby="pipeline-title">
-      <h2 id="pipeline-title">From source systems to Snowflake</h2>
-      <ol class="observation-list">
-        <li><strong>Extract and load.</strong> Fivetran syncs the RDS transaction data and Salesforce Marketing Cloud events into Snowflake landing tables.</li>
-        <li><strong>Transform.</strong> dbt builds the Eco Essentials dimensions and facts from those landing tables. Dimension keys use <code>dbt_utils.generate_surrogate_key</code>.</li>
-        <li><strong>Schedule.</strong> Fivetran connectors sync every 24 hours, and dbt transformations run on the same cadence.</li>
-      </ol>
-      <p>The campaign dimension joins campaign records across the marketing and transaction sources. For order lines, campaign is optional because not every purchase came from a promotion.</p>
+      <h2 id="pipeline-title">Loading and transforming the data</h2>
+      <p>We used Fivetran to load the transaction and email data into landing tables in Snowflake. Once we had the data in Snowflake, we used dbt to build the dimension and fact tables shown above. We generated the primary keys for our dimensions using <code>dbt_utils.generate_surrogate_key</code> and scheduled the Fivetran syncs and dbt transformations to run every 24 hours.</p>
+      <p>One issue we had to account for was how to match a subscriber to a customer when the email record was missing a customer ID. In our dbt model, we first tried to match the customer ID. If that failed, we used the subscriber ID to look up the customer.</p>
+      <p>Another consideration was that a customer could place an order without ever receiving a promotional email. An inner join between order lines and campaigns would have excluded purchases without a matching campaign, which would have understated total sales. We used a left join so we could keep those purchases in the warehouse.</p>
     </section>
 
     <section class="report-section" aria-labelledby="quality-title">
-      <h2 id="quality-title">Checks on the warehouse</h2>
-      <p>I added dbt tests for unique dimension values, required dates and timestamps, valid email event types (<code>SENT</code>, <code>OPEN</code>, and <code>CLICK</code>), and relationships between facts and their dimensions. The campaign relationship on order lines is intentionally optional.</p>
-      <p>The final models were checked by running queries in Snowflake and reviewing the resulting table structures.</p>
+      <h2 id="quality-title">How did we check our work?</h2>
+      <p>I added dbt tests to check for duplicate values in fields such as customer email addresses and campaign names, missing dates and timestamps, and unexpected email events. The three event types we expected were <code>SENT</code>, <code>OPEN</code> and <code>CLICK</code>.</p>
+      <p>We also checked that the keys in the fact tables matched records in the corresponding dimensions. As described earlier, an order line could have a missing campaign, so we made an exception for that relationship. Finally, we ran queries in Snowflake and reviewed the structure of the tables dbt had created.</p>
     </section>
 
     <section class="report-section" aria-labelledby="dashboard-title">
-      <h2 id="dashboard-title">A dashboard for the business questions</h2>
-      <p>The Tableau dashboard connects to Snowflake and puts the transformed data in a form stakeholders can explore for sales trends and email engagement.</p>
+      <h2 id="dashboard-title">Comparing sales and email activity in Tableau</h2>
+      <p>With the warehouse built, we connected Tableau directly to Snowflake. The dashboard allowed us to select a campaign and compare its click-through rate, conversion rate and sales volume. We could also look at weekly sales and see where our customers were located.</p>
+      <p>The sales chart at the bottom of the dashboard gives a good indication of how much of a difference that left join made. Sales in the &ldquo;No Campaign&rdquo; category exceeded sales for any individual campaign. An inner join would have excluded that entire category.</p>
       <figure class="report-figure report-figure-wide">
         <img src="../../assets/ecoessentials-tableau-dashboard.png" alt="Tableau dashboard connected to the Eco Essentials Snowflake warehouse, with sales and marketing email analysis views.">
-        <figcaption>Interactive Tableau dashboard from the Eco Essentials project.</figcaption>
+        <figcaption>Our Tableau dashboard for the first two quarters of 2025. Of the named campaigns, New Customer Welcome had the highest sales volume.</figcaption>
       </figure>
     </section>
 
     <section class="report-section" id="sources" aria-labelledby="sources-title">
       <h2 id="sources-title">Source code</h2>
       <ul class="report-source-list">
-        <li><a href="https://github.com/clairejo735/data-5360-dbt">Eco Essentials dbt project</a> &middot; models, schema, tests, and README</li>
-        <li><a href="https://github.com/clairejo735/data-5360-dbt/tree/main/models/ecoessentials">Eco Essentials models</a></li>
-        <li><a href="https://github.com/clairejo735/data-5360-dbt/blob/main/models/ecoessentials/fact_order_line.sql">Order-line fact model</a></li>
-        <li><a href="https://github.com/clairejo735/data-5360-dbt/blob/main/models/ecoessentials/fact_marketing_email_conversion.sql">Marketing email conversion fact model</a></li>
-        <li><a href="https://github.com/clairejo735/data-5360-dbt/blob/main/models/ecoessentials/_schema_ecoessentials.yml">dbt schema and tests</a></li>
+        <li><a href="https://github.com/clairejo735/data-5360-dbt">Original GitHub Repository</a> &middot; Warehouse design, testing and scheduling</li>
       </ul>
     </section>
-    <a class="back-to-work" href="../../index.html#work">&larr; Back to selected projects</a>
+    <a class="back-to-work" href="../../index.html#work">&larr; Back to projects</a>
   </main>
 
   <footer class="site-footer">

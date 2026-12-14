@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="A geospatial analysis comparing kernel density estimation and minimum convex polygons for coyote home ranges.">
-  <title>Home Range Analysis - A Geospatial Analysis of Coyote Movement Patterns | Alex Sheldon</title>
+  <meta name="description" content="I used 984 radio collar locations to estimate the home ranges of seven coyotes and compare how often they used each type of land cover with how much of it was available.">
+  <title>Estimating Coyote Home Ranges | Alexander Sheldon</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Anybody:wght@400;500;600;700&family=DM+Mono:wght@400;500&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
@@ -14,74 +14,71 @@
 <body class="coyote-case-study">
   <a class="skip-link" href="#main">Skip to content</a>
   <header class="site-header">
-    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">
-      <span class="wordmark-mark">AS</span>
-      <span>Alexander Sheldon</span>
-    </a>
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
     <nav class="site-nav" aria-label="Main navigation">
-      <a href="../../index.html#work">Work</a>
-      <a href="../../index.html#about">About</a>
-      <a class="nav-index" href="#mcp">KDE / MCP</a>
+      <a href="../../index.html">Home</a>
+      <a href="https://sites.google.com/view/alexandersheldon-portfolio/home-range-analysis-a-geospatial-analysis-of-coyote-movement-patterns">Sources</a>
     </nav>
   </header>
 
   <main id="main" class="coyote-main">
     <header class="coyote-title-block">
-      <h1>Home Range Analysis - A Geospatial Analysis of Coyote Movement Patterns</h1>
-      <p>Using coyote tracking data, this project transforms raw location points into density surfaces to identify patterns of habitat use. It applies kernel density estimation and spatial statistics to quantify and visualize animal home ranges.</p>
+      <h1>Estimating the Home Ranges of Seven Coyotes</h1>
+      <p>If I plotted every location where a coyote had been recorded and drew a boundary around those points, I would have a pretty good idea of how far the coyote had traveled. However, I could tell you very little about where it spent most of its time. I wanted to see how accounting for the frequency of observations would change my estimate of each coyote&rsquo;s home range.</p>
     </header>
 
     <section class="coyote-section" aria-labelledby="data-title">
-      <h2 id="data-title">Behind the Data</h2>
-      <p>The data used in this analysis comes from a subset of radio-collar records tracking seven individual coyotes. In total, 984 points were recorded, with information about each animal's sex, season (pup/pup rearing, breeding, dispersal), and territory, alongside XY coordinates and time of capture.</p>
-      <p>The analysis brings together home-range calculation methods, batch processing, Python, and spatial analysis to examine the different results.</p>
+      <h2 id="data-title">The radio collar data</h2>
+      <p>For this analysis, I used a subset of radio collar data consisting of 984 recorded locations for seven coyotes. Each record included the coordinates and time of the observation, the coyote&rsquo;s sex and territory, and whether the observation occurred during breeding, pup rearing or dispersal.</p>
+      <p>Because I was interested in the home range of each individual coyote, I first needed to separate the points by animal. I could then use the same set of locations to compare the two methods for each coyote.</p>
     </section>
 
     <section class="coyote-section" id="mcp" aria-labelledby="mcp-title">
-      <h2 id="mcp-title">Estimating Home Ranges - Minimum Convex Polygons</h2>
-      <p>The first method used to estimate each coyote's home range was the Minimum Convex Polygon (MCP), the smallest convex polygon containing all recorded locations. This provides a straightforward baseline, but every point is included, so outliers can disproportionately extend the estimated range.</p>
+      <h2 id="mcp-title">Minimum Convex Polygons</h2>
+      <p>The first method I used was the Minimum Convex Polygon (MCP). An easy way to visualize how this works is to imagine placing a pin at each recorded location on a map and stretching a rubber band around all of the pins. Once I let go of the rubber band, only the outermost pins determine the shape of the polygon.</p>
       <figure class="coyote-figure">
         <img src="../../assets/mcp-estimates.png" alt="Minimum Convex Polygon estimates for coyote home ranges, showing the outer boundary formed by recorded locations.">
-        <figcaption>Minimum Convex Polygon estimates. The outermost locations determine each polygon's vertices.</figcaption>
+        <figcaption>Each polygon encloses all of the recorded locations for an individual coyote.</figcaption>
       </figure>
-      <p>Only the outer points become polygon vertices. Sparse outliers and dense clusters otherwise receive equal consideration in the boundary, which motivates a method that represents intensity of use as well as extent.</p>
+      <p>I could add another hundred points inside one of these polygons and the estimated home range would stay exactly the same. However, adding a single point well outside the polygon could increase its area considerably. This led me to try a second method that would account for the clusters of points inside each polygon.</p>
     </section>
 
     <section class="coyote-section" id="kde" aria-labelledby="kde-title">
-      <h2 id="kde-title">Estimating Home Ranges - Kernel Density Surfaces</h2>
+      <h2 id="kde-title">Kernel Density Estimation</h2>
       <div class="coyote-kde-intro">
         <figure class="coyote-figure coyote-kde-example">
           <img src="../../assets/kde-example.png" alt="Illustration of a kernel density surface, showing how an individual location contributes a smooth peak that tapers with distance.">
-          <figcaption>Kernel density illustration: each location contributes a smooth surface around its center.</figcaption>
+          <figcaption>The height of the surface decreases as the distance from the recorded location increases.</figcaption>
         </figure>
         <div>
-          <p>Kernel Density Estimation assigns weight to the area around each point rather than treating each record as only a discrete location. Each point contributes a uniform kernel, a three-dimensional curve following a normal distribution: highest at the recorded location and tapering toward zero with distance.</p>
-          <p>Aggregating the kernels creates a density surface. Areas with clustered locations receive higher density, while each recorded point contributes to the estimate.</p>
+          <p>With Kernel Density Estimation (KDE), I placed a curved surface, or kernel, over each point. The highest part of the kernel is located directly over the point, and the surface gradually tapers off to zero as you move away from it.</p>
+          <p>When I added the surfaces together, the kernels overlapped in areas where the collar had recorded several locations close to one another. This gave me a way to identify the areas each coyote used most frequently.</p>
         </div>
       </div>
-      <p>To automate density-surface calculations across animals, the project uses an ArcPy script. Each home range includes a core range at the 50th percentile of density and a total range at the 5th percentile.</p>
+      <p>Since I needed to repeat this process for all seven coyotes, I used an ArcPy script to automate the calculation of each density surface. I used the 50th percentile of the density values to delineate the core home range and the 5th percentile to delineate the total home range.</p>
       <figure class="coyote-figure">
         <img src="../../assets/kde-estimates.jpg" alt="Kernel Density Estimation results for coyote home ranges with core-use and total-range contours.">
-        <figcaption>Kernel density home-range estimates. The project defines the 50th-percentile contour as core range and the 5th-percentile contour as total range.</figcaption>
+        <figcaption>The inner contours show each coyote&rsquo;s core range. The outer contours include areas where I had fewer observations.</figcaption>
       </figure>
     </section>
 
     <section class="coyote-section" aria-labelledby="selection-title">
-      <h2 id="selection-title">Home Range Selection Ratios</h2>
-      <p>This visualization compares observed land-cover use with the number of observations expected if coyotes had no preference for a cover type. Expected counts are based on the total number of observations and the proportion of the total area occupied by each land-cover type.</p>
-      <p>Ratios above 1 indicate more recorded use than expected under that area-proportional baseline; ratios equal to 1 match the expected count; ratios below 1 indicate less use than expected. The Inter-Mountain Basins Semi-Desert Shrub Steppe has the highest reported ratio, but it is based on only two observations and covers just 0.2% of the area, so the result may be disproportionate.</p>
+      <h2 id="selection-title">Did the coyotes use some types of land cover more than others?</h2>
+      <p>Of the 984 recorded locations, 422 fell within Inter-Mountain Basins Mixed Salt Desert Scrub, more than in any other land cover type. However, this was also the most common land cover in the study area. How many observations would I have expected there if the coyotes had no preference for one type of land cover over another?</p>
+      <p>To calculate the expected number of observations, I multiplied the proportion of the study area occupied by each land cover type by the total number of observations. I then divided the observed count by the expected count to get a selection ratio. A ratio of 1 means the counts were equal. Ratios above 1 indicate more observations than expected, while ratios below 1 indicate fewer.</p>
+      <p>For Mixed Salt Desert Scrub, I expected approximately 392.5 observations. Dividing 422 by 392.5 gave me a selection ratio of 1.075, which meant the coyotes used this area only slightly more than I would have expected given how much of it was available.</p>
       <figure class="coyote-figure">
         <img src="../../assets/selection-ratios.png" alt="Chart of coyote home-range selection ratios across land-cover types, comparing observed and area-proportional expected use.">
-        <figcaption>Home Range Selection Ratios. Interpret rare cover classes cautiously, especially where a small number of observations drives a high ratio.</figcaption>
+        <figcaption>The numbers in parentheses are the observed and expected counts for each land cover type.</figcaption>
       </figure>
+      <p>Interestingly, Inter-Mountain Basins Semi-Desert Shrub-Steppe had the highest selection ratio at 8.795. I would be hesitant to conclude that the coyotes preferred this land cover type. Only two observations fell within it, and the expected count was less than one. With such a small denominator, a single additional observation would have changed the ratio considerably.</p>
     </section>
 
-    <p class="coyote-source"><a href="https://sites.google.com/view/alexandersheldon-portfolio/home-range-analysis-a-geospatial-analysis-of-coyote-movement-patterns">View the published project</a> &middot; <a href="../../index.html#work">Back to selected projects</a></p>
+    <p class="coyote-source"><a href="../../index.html#work">Back to projects</a></p>
   </main>
 
   <footer class="site-footer">
     <span>Alexander Sheldon</span>
-    <span class="mono-label">DATA &middot; PLACE &middot; PUBLIC GOOD</span>
     <a href="#main">Back to top &uarr;</a>
   </footer>
 </body>

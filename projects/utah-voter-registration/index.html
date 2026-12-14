@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2ec">
+  <meta name="description" content="How I built the geographic view of Utah's voter registration dashboard in Tableau and used Python to place county and congressional district labels.">
+  <title>Mapping Utah Voter Registration | Alexander Sheldon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../../index.html">Home</a>
+      <a href="#sources">Dashboard and Sources</a>
+    </nav>
+  </header>
+
+  <main id="main" class="report-main">
+    <header class="report-header">
+      <h1 class="report-title">Mapping Utah Voter Registration</h1>
+      <p class="report-deck">While working with the Utah Lieutenant Governor&rsquo;s Office, my team and I built a Tableau dashboard that helps people explore monthly voter registration data. Each month&rsquo;s file contained more than two million registration records. I built the geographic view, and my teammates worked on the home page, historical trends and party-level breakdowns.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ltgov-home.png">
+          <img src="../../assets/ltgov-home.png" width="3835" height="2083" alt="View the full-size Utah Registration Hub home screen, with a note on voter data privacy and links to geographic, historical and party-level views.">
+        </a>
+        <figcaption>The Utah Registration Hub home screen. The map icon opens the geographic view.</figcaption>
+      </figure>
+    </header>
+
+    <section class="report-section" aria-labelledby="geography-title">
+      <h2 id="geography-title">Exploring registration by geography</h2>
+      <p>If I wanted to know the party registration breakdown for Utah Senate District 1, a statewide chart would only tell me so much. I built a map where I could switch from counties to congressional districts, Utah Senate districts, Utah House districts or voting precincts. Once I select an area on the map, I can see its total number of registered voters and how they break down by party affiliation and age.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ltgov-geo.png">
+          <img src="../../assets/ltgov-geo.png" width="3776" height="2051" alt="View the full-size geographic dashboard screenshot, with a Utah county map beside statewide charts for party registration and voter age.">
+        </a>
+        <figcaption>The county view before selecting a county. This snapshot shows 2,110,560 registered voters statewide.</figcaption>
+      </figure>
+    </section>
+
+    <section class="report-section" aria-labelledby="labels-title">
+      <h2 id="labels-title">Where should a map label go?</h2>
+      <p>The hardest part of the geographic view was placing labels. Tableau&rsquo;s automatic placement gave me limited control over where a county name appeared. That mattered for irregular boundaries, where a label could sit close enough to an edge that it was hard to tell which county it belonged to.</p>
+      <p>I wrote a Python script that uses the pole of inaccessibility to find the point inside each polygon with the most room between it and the nearest boundary. This gave me a starting point for each county and congressional district label. A good point can still be awkward for a long name, so I adjusted some county labels by hand. I kept the resulting label points in a separate GeoJSON layer that I could bring into Tableau alongside the boundary layer.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="colors-title">
+      <h2 id="colors-title">Choosing colors for party registration</h2>
+      <p>One of the questions we went back and forth on with our stakeholder was how to show which registration group was largest in an area and how much of the area it accounted for. We settled on using a different color for each group and three shades for its share of registered voters. The legend distinguishes shares under 50%, from 50% to 69.9%, and 70% or more. This way, a viewer can tell when a group is the largest even if it represents less than half of the area&rsquo;s registered voters.</p>
+      <p>Unaffiliated voters took some extra discussion. In the final design, they have their own gold color ramp. For example, Grand County appears in light gold in the screenshot because unaffiliated voters are the largest registration group there and account for less than half of the county&rsquo;s registrations. Gray shows where data is unavailable.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="handoff-title">
+      <h2 id="handoff-title">Keeping the dashboard up to date</h2>
+      <p>I wrote handoff instructions so staff could refresh the Tableau workbook as new voter registration files became available. They can replace a file in the data folder with an updated file of the same name and refresh it in Tableau. They can also point the workbook to a new file. Keeping the field names and types consistent lets Tableau reuse the existing views. If a field changes, staff may need to update the workbook.</p>
+    </section>
+
+    <section class="report-section" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Dashboard and Sources</h2>
+      <ul class="report-source-list">
+        <li><a href="https://vote.utah.gov/interactive-data-hub/">vote.utah.gov</a> &middot; Utah Lieutenant Governor&rsquo;s Office</li>
+        <li><a href="https://public.tableau.com/app/profile/ali.majid/viz/December2026Dashboard/NavigationHome">Open the dashboard in Tableau Public</a></li>
+        <li>Utah Geospatial Resource Center boundary data &middot; <a href="https://gis.utah.gov/products/sgid/boundaries/county/">Counties</a>, <a href="https://gis.utah.gov/products/sgid/political/us-congressional-districts/">U.S. congressional districts</a>, <a href="https://gis.utah.gov/products/sgid/political/state-senate-districts/">State Senate districts</a>, <a href="https://gis.utah.gov/products/sgid/political/state-house-districts/">State House districts</a> and <a href="https://gis.utah.gov/products/sgid/political/voter-precincts/">Voting precincts</a></li>
+        <li><a href="https://github.com/mapbox/polylabel">Background on the pole of inaccessibility</a></li>
+      </ul>
+    </section>
+    <a class="back-to-work" href="../../index.html#work">&larr; Back to projects</a>
+  </main>
+
+  <footer class="site-footer">
+    <span>Alexander Sheldon</span>
+    <a href="#main">Back to top &uarr;</a>
+  </footer>
+</body>
+</html>
