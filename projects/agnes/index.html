@@ -43,8 +43,26 @@
 
     <section class="report-section" aria-labelledby="retrieval-title">
       <h2 id="retrieval-title">How does AGNES answer a question?</h2>
-      <p>AGNES uses retrieval-augmented generation (RAG), which means it looks up relevant material before asking the model to write an answer. The search can rewrite a question to find better matches, then ranks the passages by relevance. AGNES takes excerpts from up to five distinct articles and sends them to the model with the original question.</p>
-      <p>I changed the system prompt to ask for numbered citations next to the claims they support and to have the model say when the excerpts don&rsquo;t answer the question. Each number refers to a retrieved article, and the app builds the source links from the URLs saved during upload.</p>
+      <p>AGNES uses retrieval-augmented generation (RAG) to look up Extension research before asking the model to write an answer. Here&rsquo;s what happens when someone sends a question.</p>
+
+      <h3 class="report-subheading">Retrieval</h3>
+      <ul class="observation-list">
+        <li><strong>Search the vector store.</strong> OpenAI can rewrite the user&rsquo;s question to find more relevant passages.</li>
+        <li><strong>Choose up to five fact sheets.</strong> AGNES sorts the results by OpenAI&rsquo;s relevance score and keeps the best matches with distinct URLs. OpenAI&rsquo;s retrieval service can combine semantic similarity with keyword matches. <a href="https://developers.openai.com/api/docs/guides/retrieval#ranking">OpenAI&rsquo;s retrieval guide</a></li>
+        <li><strong>Stop if there are no usable sources.</strong> If the search comes back without any passages AGNES can use, it skips generation and tells the user, &ldquo;I couldn&rsquo;t find an answer in the retrieved USU Extension articles.&rdquo;</li>
+      </ul>
+
+      <h3 class="report-subheading">Augmentation</h3>
+      <ul class="observation-list">
+        <li><strong>Include the system prompt.</strong> I changed it to ask the model to cite the passages it uses and say when the sources don&rsquo;t answer the question.</li>
+        <li><strong>Format the retrieved excerpts.</strong> AGNES gives each result a source number and attaches the excerpt, title, and original URL. Authors and publication dates are stored with the documents when available.</li>
+      </ul>
+
+      <h3 class="report-subheading">Generation</h3>
+      <ul class="observation-list">
+        <li><strong>Send the original question.</strong> The model receives the user&rsquo;s original wording along with the retrieved excerpts and system prompt.</li>
+        <li><strong>Generate a response.</strong> The model writes an answer with inline citations. AGNES uses the citation numbers to link back to the original fact sheets.</li>
+      </ul>
     </section>
 
     <section class="report-section" aria-labelledby="citations-title">

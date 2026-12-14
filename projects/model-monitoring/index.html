@@ -117,6 +117,22 @@
       <p>When I enter an actual value, the interface calls <code>POST /prediction/&lt;id&gt;/actual</code>. The application saves the value in SQLite and, when monitoring is enabled, sends it to Arize with the original prediction ID so I can compare it with the estimate.</p>
     </section>
 
+    <section class="report-section" aria-labelledby="devops-title">
+      <h2 id="devops-title">DevOps and automated testing</h2>
+      <p>I used GitHub Actions to run the same checks on pull requests and pushes to <code>main</code>. The workflow installs the project&rsquo;s Python dependencies, runs Flake8 and executes the test suite with pytest. One test sends an asynchronous prediction request and checks that the API returns a task ID the caller can use to look up its status.</p>
+      <p>After pytest runs, the workflow passes its coverage report to SonarQube. For a pull request, SonarQube compares the changes to the target branch and uses the report to show which new or changed executable lines the tests reached in each file. This lets me see where I might need more tests before merging. <a href="https://docs.sonarsource.com/sonarqube-cloud/analyzing-source-code/concepts#pull-request-analysis">SonarQube pull request analysis</a></p>
+
+      <h3 class="report-subheading">Reading the SonarQube report</h3>
+      <p>Each circle in the Risk chart represents a file. Its vertical position shows test coverage, its horizontal position shows technical debt (the estimated time to fix maintainability issues SonarQube found), and its size represents the number of lines of code. The color reflects the lower of the file&rsquo;s reliability and security grades. Reliability tracks issues that could cause the code to behave incorrectly, and security tracks potential vulnerabilities. <a href="https://docs.sonarsource.com/sonarqube-server/user-guide/code-metrics/metrics-definition">SonarQube metric definitions</a></p>
+      <figure class="report-figure report-figure-wide mlops-diagram">
+        <a href="../../assets/sonarqube.png">
+          <img src="../../assets/sonarqube.png" width="1106" height="741" alt="Enlarge the SonarQube Risk chart. The tooltip for mlflow_gateway.py shows 57.8 percent coverage, 87 lines of code, zero technical debt, and A ratings for reliability and security." loading="lazy">
+        </a>
+        <figcaption>SonarQube&rsquo;s file-level Risk chart with <code>mlflow_gateway.py</code> selected.</figcaption>
+      </figure>
+      <p>SonarQube reported <strong>57.8% coverage</strong> for <code>mlflow_gateway.py</code>, the 87-line file that loads models and artifacts from MLflow. It showed zero estimated technical debt and an A for both reliability and security, which is why the circle is green. Coverage gives me a separate question to investigate. I&rsquo;d open the file&rsquo;s coverage report to see whether the tests exercise cases such as requesting a model version that isn&rsquo;t configured.</p>
+    </section>
+
     <section class="report-section" id="sources" aria-labelledby="sources-title">
       <h2 id="sources-title">Source Code</h2>
       <ul class="report-source-list">
