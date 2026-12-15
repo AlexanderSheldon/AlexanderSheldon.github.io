@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 510" width="800" height="510" role="img" aria-labelledby="title desc">
+  <title id="title">Utah bird observations</title>
+  <desc id="desc">A mallard on a lake above the pipeline. Airflow runs Bronze, Silver and Gold between the eBird API and Streamlit.</desc>
+  <rect width="800" height="510" fill="#dce6df"/>
+  <circle cx="556" cy="125" r="82" fill="#ffce85"/>
+  <path fill="#abc4bb" d="M0 125 83 86 172 151 273 64 393 169 462 128 512 161 644 60 703 103 800 41V248H0Z"/>
+  <path fill="#f5f4e8" d="m220 110 53-46 51 45-47-20-6 8-10-5Zm362-3 62-47 51 37-49-17-21 16 1-9Zm165-32 53-34v16l-19 11 1-8Z"/>
+  <path fill="#77a29a" d="M0 116q77 0 158 69l78-30 95 35 105-26 105 31 130-60 42 9 87-46v139H0Z"/>
+  <path fill="#407c72" d="M0 184q195 9 309 46H0Zm800-24q-122 10-260 70h260Z"/>
+  <path fill="#a7cfca" d="M0 224h800v92H0z"/>
+  <g fill="none" stroke="#29594e" stroke-width="4" stroke-linecap="round">
+    <path d="M79 52q14 0 20 10 6-11 19-14m11 25q10 1 14 8 4-7 14-9m-4-39q10 1 14 8 4-7 14-9"/>
+  </g>
+  <path fill="#699d93" d="M214 264q167 28 376-4l-48 16 17 4-95 3 13 8H338l24-7-133-5 47-5Z"/>
+  <g id="mallard">
+    <path fill="#193834" d="M285 222q-36 0-70-34 2 37 57 70l38-9Z"/>
+    <path fill="#f7f2dc" d="M266 239q-7 3-27-2 13 24 50 28l46-10Z"/>
+    <path fill="#bdc6ba" d="M260 218q43-41 129-33l81 1 56 55-52 27H288q-31-14-28-50Z"/>
+    <path fill="#965336" d="M421 188q54-10 45-50l58 7c-7 58 81 71 23 123h-88q-45-15-38-80Z"/>
+    <path fill="#753e2b" d="M504 163q27 42 13 72t-56 33h86c58-52-30-65-23-123Z"/>
+    <path fill="#fff8db" d="M454 174q35 6 81-10l-6-14-71 9Z"/>
+    <path fill="#125447" d="M459 167c16-21-12-38-4-72 10-44 94-42 101 14 1 15-30 25-25 47-18 9-49 14-72 11Z"/>
+    <path fill="#167c63" d="M456 91c19-47 95-33 100 18q-27-26-64-7-23 11-36-11Z"/>
+    <path fill="#f5b74b" d="M544 115q28 4 64 21 6 8-26 9l-48-11Z"/>
+    <path fill="#b87932" d="m537 129 69 11-22 5-50-11Z"/>
+    <circle cx="523" cy="101" r="7" fill="#132820" stroke="#d8bf82" stroke-width="2"/>
+    <circle cx="525" cy="99" r="2" fill="white"/>
+    <path fill="#f9f5df" d="M238 222q61-3 152-22l-33 41q-68 3-119-19Z"/>
+    <path fill="#2e5281" d="m254 222 130-22-34 35-68-4Z"/>
+    <path fill="#85988c" d="M240 217q88-64 187-24-42 34-187 24Z"/>
+    <path fill="#546f64" d="M240 217q65-4 121-24-40 28-121 24Z"/>
+  </g>
+  <g stroke="#edf4df" stroke-width="4" stroke-linecap="round">
+    <path d="M118 254h94m-46 17h451m-39-16h80m-409 42h50m293-7h65M110 240h43m516-2h41"/>
+  </g>
+  <g fill="#214f46">
+    <path d="M0 216q39 20 61 91-3-76-27-128 30 33 41 121 9-54 41-79-27 45-29 95H0Zm800-9q-44 35-42 85-6-64 6-108-28 39-24 121-17-56-55-68 38 41 39 79h76Z"/>
+  </g>
+  <path d="M0 316h800" stroke="#2b6358" stroke-width="3"/>
+  <g font-family="Segoe UI, Arial, sans-serif" fill="#172426" text-anchor="middle" font-weight="600">
+    <text x="400" y="362" font-size="24">Apache Airflow</text>
+    <path d="M211 395v-41h85m208 0h85v41" stroke="#548176" stroke-width="2.5" fill="none"/>
+    <path d="M65 409h680" stroke="#42615a" stroke-width="3"/>
+    <g fill="#42615a">
+      <path d="m140 401 13 8-13 8zm164 0 13 8-13 8zm166 0 13 8-13 8zm171 0 13 8-13 8z"/>
+    </g>
+    <g stroke="#dce6df" stroke-width="7">
+      <circle cx="65" cy="409" r="16" fill="#17645a"/>
+      <circle cx="211" cy="409" r="22" fill="#b36a3a"/>
+      <circle cx="400" cy="409" r="22" fill="#798c9c"/>
+      <circle cx="589" cy="409" r="22" fill="#d49b21"/>
+      <circle cx="726" cy="409" r="16" fill="#17645a"/>
+    </g>
+    <g font-size="25">
+      <text x="65" y="468">eBird API</text>
+      <text x="211" y="468">Bronze</text>
+      <text x="400" y="468">Silver</text>
+      <text x="589" y="468">Gold</text>
+      <text x="726" y="468">Streamlit</text>
+    </g>
+  </g>
+</svg>

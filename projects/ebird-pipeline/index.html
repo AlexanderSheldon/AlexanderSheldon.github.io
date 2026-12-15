@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f2f2ec">
+  <meta name="description" content="I built the Bronze layer and three Apache Airflow DAGs for a team project that takes Utah bird sightings from the eBird API to a Streamlit dashboard using Azure Data Lake Storage.">
+  <title>Building a birding data pipeline in azure with Airflow. | Alexander Sheldon</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="wordmark" href="../../index.html" aria-label="Alexander Sheldon home">Alexander Sheldon</a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="../../index.html">Home</a>
+      <a href="#sources">Sources</a>
+    </nav>
+  </header>
+
+  <main id="main" class="report-main">
+    <header class="report-header">
+      <h1 class="report-title">Building a birding data pipeline in azure with Airflow.</h1>
+      <p class="report-deck">eBird is a project from the Cornell Lab of Ornithology where birdwatchers submit checklists of the birds they see or hear, along with where and when they saw or heard them. We used the eBird API to pull recent sightings from Utah.</p>
+      <p class="report-deck">For our data pipelining class, my team and I built The Birds Nest so an ornithologist could see which birds people were reporting in Utah, where they saw them and at what time of day. We used a medallion architecture, which divided the work into three layers. I built the Bronze layer that collected the observations and wrote the Apache Airflow DAGs that ran Bronze, Silver and Gold on Azure. One report of 95 mallards at Beus Pond shows how a sighting moves through all three layers.</p>
+    </header>
+
+    <section class="report-section" aria-labelledby="bronze">
+      <h2 id="bronze">What did I get back from eBird?</h2>
+      <p>Every two hours, my Python script made a request to eBird&rsquo;s recent observations endpoint. I used the region code <code>US-UT</code> for Utah and set <code>back=30</code> to look back 30 days. The API returned the most recent observation for each species in that window. If nobody had reported another mallard by the time I made my next request, I could get the same observation back.</p>
+      <p>I wanted to keep a record of what eBird returned each time. In the Bronze layer, I added a UTC timestamp called <code>load_ts</code> to each observation and saved the response as a JSON Lines file in Azure Data Lake Storage. Each line contained one observation, including the species, location, time of the sighting and bird count if the observer provided one.</p>
+      <p>I organized the files by the date and hour I pulled the data. For example, if I pulled a sighting today that someone reported yesterday, I would find it in today&rsquo;s Bronze folder. I included the time down to the second in the file name so I could rerun the script within the same hour and keep both files.</p>
+      <p>Once the file was saved, I updated a timestamp we called the Bronze watermark. I used it to track the last successful pull. The next API request still covered a full 30 days.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="airflow">
+      <h2 id="airflow">How did I get the three layers to run in order?</h2>
+      <p>I wrote a separate directed acyclic graph (DAG) in Airflow for each layer. Each DAG created a temporary Azure virtual machine, ran the Python script for that layer and deleted the machine. Only Bronze ran on a schedule. I stored the eBird API key in an Airflow variable and passed it to the temporary machine when it ran Bronze.</p>
+      <p>One problem I ran into was that I had installed Airflow on the same virtual machine I had told the DAG to delete. At the end of the first run, I lost Airflow along with the machine. I moved the DAGs into my existing Airflow repository so a separate Airflow instance could manage the temporary machines.</p>
+      <p>I set the cleanup task to run even if the script failed. However, Bronze could only trigger Silver once the script and the cleanup task both succeeded. I used the same logic to trigger Gold from Silver.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ebird-airflow.png"><img src="../../assets/ebird-airflow.png" width="3530" height="1002" alt="Airflow lists the Bronze, Gold and Silver DAGs. Only Bronze has a schedule. The latest run of each succeeded."></a>
+        <figcaption>Airflow listed the DAGs alphabetically in this view. The latest runs started in order at 3:10 p.m. for Bronze, 3:13 for Silver and 3:15 for Gold.</figcaption>
+      </figure>
+    </section>
+
+    <section class="report-section" aria-labelledby="email-alerts">
+      <h2 id="email-alerts">How did I know when a task failed?</h2>
+      <p>I configured Airflow to retry a failed task twice, waiting five minutes between attempts. If the third attempt failed, the DAG sent me an email through Airflow&rsquo;s SMTP connection. The subject identified the DAG and task, and the body showed the run ID and which attempt had failed.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ebird-email-alert.png"><img src="../../assets/ebird-email-alert.png" width="2887" height="872" loading="lazy" alt="Airflow failure email for the run_bronze task in the medallion_bronze DAG, showing a failed state on try three of three."></a>
+        <figcaption>The email I received after the Bronze ingestion task failed on its third attempt.</figcaption>
+      </figure>
+    </section>
+
+    <section class="report-section" aria-labelledby="silver">
+      <h2 id="silver">How did we keep from counting the same report twice?</h2>
+      <p>My teammates used the load timestamps from Bronze to determine which records Silver needed to process. Because a birder could include several species on the same checklist, we needed more than the submission ID to identify each observation. We combined the submission ID with the species code and kept the most recently loaded version of each observation.</p>
+      <p>This meant we could pull the Beus Pond checklist several times and still have one record for the mallards. Silver standardized the dates and counts and saved the cleaned records as Parquet files, this time organized by the date and hour the birds were seen.</p>
+    </section>
+
+    <section class="report-section" aria-labelledby="gold">
+      <h2 id="gold">What made it onto the dashboard?</h2>
+      <p>Each time Gold ran, it read the last 10 days of observations from Silver and excluded locations marked private and reports marked invalid. It rebuilt four tables covering hourly activity, daily totals by species, daily totals by location and individual sightings of at least 25 birds. Gold saved the tables by date in Parquet and exported a CSV file for each table. Our Streamlit dashboard read those four files directly from Azure.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ebird-dashboard.png"><img src="../../assets/ebird-dashboard.png" width="1170" height="393" loading="lazy" alt="Mallards lead the daily ranking with 95 birds, followed by dark-eyed juncos. A map shows public observation locations in northern Utah."></a>
+        <figcaption>The daily overview lets an ornithologist rank species by birds counted or by number of observations. The map shows public locations for all species on the selected day.</figcaption>
+      </figure>
+      <p>During our December 14 demo, the dashboard showed 35 observations and 226 birds counted for the day. When we ranked the species by the number of birds counted, mallards stood out. Looking at the large flocks table explained why.</p>
+      <figure class="report-figure report-figure-wide">
+        <a href="../../assets/ebird-flock.png"><img src="../../assets/ebird-flock.png" width="1170" height="156" loading="lazy" alt="One row in the large flocks table lists 95 mallards at Beus Pond and Beus Forest Green Park during the 10 a.m. hour."></a>
+        <figcaption>One observation at Beus Pond accounted for 95 of the 226 birds counted that day.</figcaption>
+      </figure>
+      <p>Because eBird only returned the latest report for each species at the time of each pull, we could miss sightings between runs. For that reason, I would use the dashboard to see where people had recently reported large flocks. I wouldn&rsquo;t use it to estimate Utah&rsquo;s mallard population.</p>
+    </section>
+
+    <section class="report-section" id="sources" aria-labelledby="sources-title">
+      <h2 id="sources-title">Source code</h2>
+      <ul class="report-source-list">
+        <li><a href="https://github.com/AlexanderSheldon/airflow-dags">My Airflow DAGs</a> &middot; Scheduling, Azure VM setup and cleanup, retries and email alerts</li>
+        <li><a href="https://github.com/jefferson-lund/the_birds_nest">The Birds Nest</a> &middot; My Bronze scripts, <code>bronze.py</code> and <code>bronze_utils.py</code>, along with our team&rsquo;s Silver and Gold layers and Streamlit dashboard</li>
+      </ul>
+    </section>
+    <a class="back-to-work" href="../../index.html#work">&larr; Back to projects</a>
+  </main>
+
+  <footer class="site-footer">
+    <span>Alexander Sheldon</span>
+    <a href="#main">Back to top &uarr;</a>
+  </footer>
+</body>
+</html>
